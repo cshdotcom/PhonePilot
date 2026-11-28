@@ -1,0 +1,51 @@
+# 工作流示例（YAML）：打开设置 → 截图 → 提取文本 → 条件判断
+# 在 Web UI 新建任务时粘贴到「工作流定义（YAML）」，或直接 POST /api/v1/tasks
+# {"name": "设置页信息采集", "type": "workflow", "definition": {"yaml": "<本文件内容>"}}
+variables:
+  package: com.android.settings
+
+steps:
+  - id: launch
+    type: launch
+    args:
+      package: "{{vars.package}}"
+    on_error:
+      policy: retry
+      retries: 2
+      backoff: 1
+
+  - id: wait
+    type: wait
+    args:
+      seconds: 2
+
+  - id: shot
+    type: screenshot
+    args: {}
+
+  - id: grab
+    type: extract
+    args:
+      pattern: ".*"
+      into: screen_text
+
+  - id: branch
+    type: if
+    condition:
+      left: "{{steps.grab.ok}}"
+      op: eq
+      right: "True"
+    then:
+      - id: log_ok
+        type: log
+        args:
+          message: "页面文本提取成功"
+    else:
+      - id: log_fail
+        type: log
+        args:
+          message: "提取失败，转人工"
+      - id: human
+        type: human_approval
+        args:
+          reason: "提取失败，请人工确认屏幕内容"

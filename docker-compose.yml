@@ -1,0 +1,31 @@
+# PhonePilot standalone 部署（默认 SQLite，单容器 = API + Worker + 调度器）
+# 用法：docker compose up -d
+services:
+  phonepilot:
+    build: .
+    image: phonepilot:latest
+    container_name: phonepilot
+    restart: unless-stopped
+    ports:
+      # 只绑定本机；需要局域网访问请改为 "8000:8000"，公网请务必走 HTTPS 反代
+      - "127.0.0.1:8000:8000"
+    environment:
+      PHONEPILOT_SECRET_KEY: ${PHONEPILOT_SECRET_KEY:-please-change-me}
+      # 默认 SQLite；如需连接外部 MySQL，取消注释并修改：
+      # PHONEPILOT_DATABASE_URL: mysql+pymysql://phonepilot:phonepilot@mysql:3306/phonepilot?charset=utf8mb4
+      PHONEPILOT_LLM_PROVIDER: ${PHONEPILOT_LLM_PROVIDER:-openai}
+      PHONEPILOT_LLM_BASE_URL: ${PHONEPILOT_LLM_BASE_URL:-https://api.openai.com/v1}
+      PHONEPILOT_LLM_API_KEY: ${PHONEPILOT_LLM_API_KEY:-}
+      PHONEPILOT_LLM_MODEL: ${PHONEPILOT_LLM_MODEL:-gpt-4o-mini}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - phonepilot-data:/data
+    # USB 直通（真机控制需要，按需取消注释；Windows/macOS 见 docs/troubleshooting.md）：
+    # privileged: true
+    # devices:
+    #   - /dev/bus/usb:/dev/bus/usb
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  phonepilot-data:

@@ -1,0 +1,48 @@
+# PhonePilot + MySQL 部署
+# 用法：docker compose -f docker-compose.mysql.yml up -d
+name: phonepilot-mysql
+services:
+  phonepilot:
+    build: .
+    image: phonepilot:latest
+    container_name: phonepilot
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PHONEPILOT_SECRET_KEY: ${PHONEPILOT_SECRET_KEY:-please-change-me}
+      PHONEPILOT_DATABASE_URL: mysql+pymysql://phonepilot:phonepilot@mysql:3306/phonepilot?charset=utf8mb4
+      PHONEPILOT_LLM_PROVIDER: ${PHONEPILOT_LLM_PROVIDER:-openai}
+      PHONEPILOT_LLM_BASE_URL: ${PHONEPILOT_LLM_BASE_URL:-https://api.openai.com/v1}
+      PHONEPILOT_LLM_API_KEY: ${PHONEPILOT_LLM_API_KEY:-}
+      PHONEPILOT_LLM_MODEL: ${PHONEPILOT_LLM_MODEL:-gpt-4o-mini}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - phonepilot-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  mysql:
+    image: mysql:8.0
+    container_name: phonepilot-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: phonepilot
+      MYSQL_USER: phonepilot
+      MYSQL_PASSWORD: phonepilot
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  phonepilot-data:
+  mysql-data:

@@ -1,0 +1,16 @@
+.git
+.github
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.venv
+data
+frontend/node_modules
+frontend/dist
+docs
+examples
+*.md
+!README.md
+!LICENSE

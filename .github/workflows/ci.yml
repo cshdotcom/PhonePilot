@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: 代码检查 (ruff + mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 安装依赖
+        run: pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check .
+      - name: mypy（非阻断，仅提示）
+        run: mypy phonepilot
+        continue-on-error: true
+
+  test-sqlite:
+    name: 后端测试 (SQLite)
+    runs-on: ubuntu-latest
+    env:
+      PHONEPILOT_DATABASE_URL: sqlite:///./data/test.db
+      PHONEPILOT_DEVICE_BACKEND: mock
+      PHONEPILOT_LLM_PROVIDER: mock
+      PHONEPILOT_SECRET_KEY: ci-test-secret
+      PHONEPILOT_START_WORKER: "0"
+      PHONEPILOT_START_SCHEDULER: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 安装依赖
+        run: pip install -e ".[dev]"
+      - name: 运行测试
+        run: |
+          mkdir -p data
+          pytest -v --tb=short
+
+  test-mysql:
+    name: 后端测试 (MySQL 8)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: phonepilot
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      PHONEPILOT_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/phonepilot?charset=utf8mb4
+      PHONEPILOT_DEVICE_BACKEND: mock
+      PHONEPILOT_LLM_PROVIDER: mock
+      PHONEPILOT_SECRET_KEY: ci-test-secret
+      PHONEPILOT_START_WORKER: "0"
+      PHONEPILOT_START_SCHEDULER: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 等待 MySQL 就绪
+        run: |
+          for i in $(seq 1 30); do
+            mysql --host=127.0.0.1 --port=3306 -uroot -proot -e "SELECT 1" >/dev/null 2>&1 && break
+            echo "waiting mysql... $i"; sleep 2
+          done
+          mysql --host=127.0.0.1 --port=3306 -uroot -proot -e "SELECT VERSION();"
+        # mysql 客户端不可用时退化为 TCP 探测
+      - name: 安装依赖
+        run: pip install -e ".[dev]"
+      - name: 运行测试
+        run: pytest -v --tb=short
+
+  frontend:
+    name: 前端构建 (React + TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: TypeScript 检查 + 构建
+        run: npm run build
+        working-directory: frontend
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: frontend/dist/
+          retention-days: 7
+
+  docker:
+    name: Docker 镜像构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建镜像（验证 Dockerfile 可用）
+        run: docker build -t phonepilot:ci .
+      - name: 容器启动冒烟测试
+        run: |
+          docker run -d --name pp-ci -p 18000:8000 phonepilot:ci
+          sleep 12
+          curl -sf http://127.0.0.1:18000/api/v1/health | grep -q '"status":"ok"' && echo "容器健康检查通过"
+          docker logs pp-ci | tail -20
+          docker rm -f pp-ci

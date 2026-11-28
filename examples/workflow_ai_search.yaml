@@ -1,0 +1,29 @@
+# 工作流示例：使用 ai_act 让 AI 完成一小段操作（混合确定性+智能）
+steps:
+  - id: open
+    type: launch
+    args:
+      package: com.android.chrome
+
+  - id: wait
+    type: wait
+    args:
+      seconds: 2
+
+  - id: ai_search
+    type: ai_act
+    args:
+      prompt: "在浏览器地址栏输入 phonepilot github 并开始搜索"
+      max_steps: 5
+
+  - id: shot
+    type: screenshot
+    args: {}
+
+  - id: assert
+    type: assert
+    args:
+      type: screen_contains
+      value: "GitHub"
+    on_error:
+      policy: continue

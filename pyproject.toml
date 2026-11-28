@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phonepilot"
+version = "1.0.0"
+description = "PhonePilot - 自部署 Android 自动化平台：自然语言驱动 ADB，支持定时任务、工作流、多设备、Web UI 与 REST API"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "cshdotcom" }]
+keywords = ["android", "adb", "automation", "llm", "agent", "fastapi", "scheduler"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "sqlalchemy>=2.0",
+  "pydantic>=2.6",
+  "pydantic-settings>=2.2",
+  "httpx>=0.27",
+  "croniter>=2.0",
+  "cryptography>=42.0",
+  "PyYAML>=6.0",
+  "python-multipart>=0.0.9",
+  "pymysql>=1.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "pytest-asyncio>=0.23",
+  "ruff>=0.4",
+  "mypy>=1.9",
+  "build>=1.2",
+]
+
+[project.scripts]
+phonepilot = "phonepilot.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["phonepilot*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B"]
+ignore = ["E501", "B008"]  # B008: FastAPI Depends 惯用模式
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+check_untyped_defs = false
+no_implicit_optional = false

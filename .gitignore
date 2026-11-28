@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.db
+
+# 运行时数据
+data/
+artifacts/
+backups/
+*.log
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+
+# 环境/密钥
+.env
+.env.local
+*.pem
+*.key
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

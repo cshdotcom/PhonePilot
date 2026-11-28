@@ -1,0 +1,35 @@
+# 定时任务示例：每天 8 点截图打卡
+#
+# 1) 先创建工作流任务（截图并提取时间）
+# 2) 再创建调度：
+# curl -X POST http://127.0.0.1:8000/api/v1/schedules \
+#   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+#   -d '{"task_id": 1, "cron": "0 8 * * *", "timezone": "Asia/Shanghai",
+#        "misfire_policy": "fire_once", "concurrency_policy": "skip"}'
+#
+# 常用 cron：
+#   0 8 * * *        每天 08:00
+#   */30 * * * *     每 30 分钟
+#   0 9 * * 1-5      工作日 09:00
+#   0 18 * * 5       每周五 18:00
+
+steps:
+  - id: wake
+    type: keyevent
+    args:
+      code: HOME
+
+  - id: wait
+    type: wait
+    args:
+      seconds: 1
+
+  - id: shot
+    type: screenshot
+    args: {}
+
+  - id: notify
+    type: notify
+    args:
+      event: daily.screenshot
+      message: "每日截图完成 run={{run.id}} device={{device.name}}"
