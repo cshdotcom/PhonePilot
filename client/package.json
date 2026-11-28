@@ -5,7 +5,8 @@
   "version": "1.1.0",
   "description": "PhonePilot 全平台桌面客户端：完整本地自动化 + 可选连接自部署服务端（云端配置下发 / 在线控制 / 脱敏加密同步）",
   "main": "dist/main/main.js",
-  "author": "cshdotcom",
+  "author": "cshdotcom <cshdotcom@users.noreply.github.com>",
+  "homepage": "https://github.com/cshdotcom/PhonePilot",
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

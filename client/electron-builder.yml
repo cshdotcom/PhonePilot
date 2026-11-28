@@ -45,6 +45,7 @@ mac:
 linux:
   icon: build/icon.png
   category: Development
+  maintainer: "cshdotcom <cshdotcom@users.noreply.github.com>"
   target:
     - target: AppImage
       arch: [x64]
