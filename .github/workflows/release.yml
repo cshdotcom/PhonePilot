@@ -85,17 +85,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
       - name: 下载构建产物
         uses: actions/download-artifact@v4
         with:
           name: release-files
           path: release
+      - name: 整理发布文件（拍平目录）
+        run: |
+          mkdir -p publish
+          find release -type f \( -name "*.whl" -o -name "*.tar.gz" -o -name "*.zip" \) -exec cp {} publish/ \;
+          ls -la publish/
       - name: 创建 Release（含源码包 / 安装包 / 前端产物）
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          # 手动触发（分支）时使用最新 tag
+          if [ "$TAG" = "main" ] || [ "$TAG" = "master" ]; then
+            TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.0")
+          fi
+          echo "发布 tag: $TAG"
           gh release create "$TAG" \
             --title "PhonePilot $TAG" \
             --notes-file CHANGELOG.md \
-            release/*
+            publish/* || gh release upload "$TAG" publish/* --clobber
+
