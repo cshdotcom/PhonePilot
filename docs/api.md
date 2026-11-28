@@ -72,3 +72,23 @@
 `ELEMENT_NOT_FOUND` `ACTION_FAILED` `TIMEOUT` `SCREEN_LOCKED` `POLICY_BLOCKED` `APPROVAL_REJECTED`
 `BUDGET_EXCEEDED` `MAX_STEPS_EXCEEDED` `LLM_PARSE_ERROR` `LLM_ERROR` `NO_DEVICE` `NO_PROMPT`
 `INVALID_WORKFLOW` `INVALID_CRON` `ASSERT_FAILED` `EXTRACT_FAILED` `FILE_NOT_FOUND`
+
+## 客户端管理（v1.1.0 新增）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/v1/clients/register` | 客户端绑定注册（用户登录态；返回一次性 secret） |
+| GET | `/api/v1/clients` / `/{id}` / `/stats` | 客户端列表 / 详情 / 统计（在线状态、模式、设备数） |
+| PATCH | `/api/v1/clients/{id}` | 名称 / 允许远程控制 / 允许配置下发 / 标签 |
+| DELETE | `/api/v1/clients/{id}` | 删除客户端（admin；先踢线） |
+| GET/PUT | `/api/v1/clients/{id}/config` | 云端配置（AI + 数据策略）；api_key 留空保留原值；在线则实时推送 |
+| POST | `/api/v1/clients/config/batch` | 批量对多个客户端下发同一份配置 |
+| POST | `/api/v1/clients/{id}/commands` | 在线控制命令转发（tap/swipe/type/install/shell/observe/...） |
+| POST | `/api/v1/clients/{id}/kick` / `rotate-secret` | 踢线 / 重置绑定密钥（admin） |
+| GET | `/api/v1/clients/{id}/devices` | 客户端中继设备列表 |
+| GET | `/api/v1/clients/{id}/sync-data` | 同步数据解密视图（入库前已脱敏；带审计） |
+| POST | `/api/v1/clients/{id}/upload-apk` | 上传 APK（配合 commands.install 使用） |
+| GET | `/api/v1/clients/files/{id}?token=` | 签名临时 APK 下载（HMAC + 有效期） |
+| WS | `/api/v1/client-link?client_id=&secret=` | 客户端网关（hello/status/sync/cmd.result ↔ welcome/config.push/cmd/ping） |
+
+新增错误码：`CLIENT_OFFLINE` `CLIENT_TIMEOUT` `CLIENT_NOT_FOUND` `CONFIG_PUSH_DISABLED` `REMOTE_CONTROL_DISABLED` `UNKNOWN_ACTION`

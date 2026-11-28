@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phonepilot"
-version = "1.0.0"
+version = "1.1.0"
 description = "PhonePilot - 自部署 Android 自动化平台：自然语言驱动 ADB，支持定时任务、工作流、多设备、Web UI 与 REST API"
 readme = "README.md"
 requires-python = ">=3.10"

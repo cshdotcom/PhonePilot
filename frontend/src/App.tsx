@@ -6,6 +6,7 @@ import Setup from "./pages/Setup";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Devices from "./pages/Devices";
+import Clients from "./pages/Clients";
 import Tasks from "./pages/Tasks";
 import Runs, { RunDetail } from "./pages/Runs";
 import Schedules from "./pages/Schedules";
@@ -15,7 +16,7 @@ import Audit from "./pages/Audit";
 import AppCards from "./pages/AppCards";
 
 export type Page =
-  | "dashboard" | "devices" | "tasks" | "runs" | "runDetail"
+  | "dashboard" | "devices" | "clients" | "tasks" | "runs" | "runDetail"
   | "schedules" | "approvals" | "settings" | "audit" | "appcards";
 
 export interface Me { id: number; username: string; role: string }
@@ -23,6 +24,7 @@ export interface Me { id: number; username: string; role: string }
 const NAV: Array<{ key: Page; label: string }> = [
   { key: "dashboard", label: "仪表盘" },
   { key: "devices", label: "设备" },
+  { key: "clients", label: "客户端" },
   { key: "tasks", label: "任务" },
   { key: "runs", label: "运行" },
   { key: "schedules", label: "调度" },
@@ -81,6 +83,7 @@ export default function App() {
       <div className="main">
         {page === "dashboard" && <Dashboard me={me} nav={nav} />}
         {page === "devices" && <Devices me={me} />}
+        {page === "clients" && <Clients me={me} />}
         {page === "tasks" && <Tasks me={me} nav={nav} />}
         {page === "runs" && <Runs me={me} nav={nav} />}
         {page === "runDetail" && <RunDetail runId={param?.runId} me={me} nav={nav} />}

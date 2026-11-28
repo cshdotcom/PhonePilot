@@ -230,6 +230,65 @@ class WebhookIn(BaseModel):
     enabled: bool = True
 
 
+# ---------------- 客户端（全平台桌面客户端） ----------------
+class ClientRegisterRequest(BaseModel):
+    """客户端绑定注册：登录用户身份调用，返回一次性明文 secret。"""
+
+    uid: str = Field(min_length=8, max_length=64)
+    name: str = Field(default="", max_length=128)
+    platform: Literal["windows", "macos", "linux"] = "windows"
+    hostname: str = Field(default="", max_length=128)
+    app_version: str = Field(default="", max_length=32)
+    mode: Literal["cloud", "local", "sync"] = "local"
+
+
+class ClientAIConfig(BaseModel):
+    provider: str = "openai"
+    base_url: str = "https://api.openai.com/v1"
+    api_key: str = ""
+    model: str = "gpt-4o-mini"
+    max_tokens: int = Field(default=1024, ge=64, le=32000)
+    timeout_seconds: int = Field(default=60, ge=5, le=300)
+
+
+class ClientDataConfig(BaseModel):
+    """云端对客户端的数据策略（脱敏与同步在客户端执行，服务端纵深防御）。"""
+
+    sync_tasks: bool = True
+    sync_runs: bool = True
+    sync_devices: bool = True
+    retention_days: int = Field(default=30, ge=1, le=3650)
+    allow_remote_screenshot: bool = True
+    allow_remote_control: bool = True
+
+
+class ClientConfigSpec(BaseModel):
+    """下发给客户端的完整配置（AI + 数据策略）。api_key 传空或 "__keep__" 表示保留原值。"""
+
+    ai: ClientAIConfig = Field(default_factory=ClientAIConfig)
+    data: ClientDataConfig = Field(default_factory=ClientDataConfig)
+
+
+class ClientUpdateFields(BaseModel):
+    name: str | None = Field(default=None, max_length=128)
+    allow_remote_control: bool | None = None
+    allow_config_push: bool | None = None
+    tags: list[str] | None = None
+
+
+class ClientCommandRequest(BaseModel):
+    """向在线客户端转发控制命令（设备操控 / 远程执行）。"""
+
+    action: str = Field(min_length=1, max_length=64)
+    args: dict[str, Any] = Field(default_factory=dict)
+    timeout_seconds: float = Field(default=30.0, ge=1, le=180)
+
+
+class ClientBatchConfigRequest(BaseModel):
+    client_ids: list[int] = Field(min_length=1, max_length=200)
+    config: ClientConfigSpec
+
+
 # ---------------- 通用 ----------------
 class Page(BaseModel):
     items: list[Any]

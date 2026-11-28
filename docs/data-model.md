@@ -54,3 +54,14 @@ batch: queued → running → waiting_children → succeeded / failed
 - `policy.*`：allowed_actions / shell_whitelist / allow_any_shell / url_whitelist / sensitive_keywords / risk_overrides
 - `retention.*`：artifact_days / run_days
 - `secret.*`：工作流可用 `{{secrets.X}}` 引用的敏感值
+
+## 客户端子系统表（v1.1.0 新增）
+
+- `clients`：uid（客户端唯一 ID）、name、owner_user_id、platform（windows/macos/linux）、app_version、
+  mode（cloud/sync/local）、status（online/offline）、allow_remote_control、allow_config_push、
+  secret_hash（绑定密钥 sha256）、config_enc（下发配置 AES-256-GCM 加密）、config_revision、last_seen_at
+- `client_sync_data`：client_id、kind（run/task/device/event）、payload_enc（脱敏后 AES-256-GCM 加密）、
+  payload_size、fingerprint（去重）
+- `devices` 新增：source（server/client）、client_uid（中继设备归属；存量库启动时自动 ALTER 补列）
+
+设备序列号为控制面标识（用于命令路由），同步数据面中的序列号同样会被脱敏。

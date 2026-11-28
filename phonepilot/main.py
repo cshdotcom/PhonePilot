@@ -16,10 +16,13 @@ from starlette.staticfiles import StaticFiles
 from phonepilot import APP_NAME, __version__
 from phonepilot.agent.engine import EngineState
 from phonepilot.api import api_router
+from phonepilot.clientlink.gateway import ClientGateway
+from phonepilot.clientlink.routing import RoutingBackend
 from phonepilot.config import Settings
 from phonepilot.core import AppError, EventHub, mask_secrets
 from phonepilot.db import build_engine, init_db, seed_defaults
 from phonepilot.device.manager import DeviceManager, build_backend
+from phonepilot.vault import Vault
 
 logging.basicConfig(
     level=os.environ.get("PHONEPILOT_LOG_LEVEL", "INFO"),
@@ -69,8 +72,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 依赖注入的共享状态
-    backend = build_backend(settings.device_backend, settings.adb_path)
+    # 依赖注入的共享状态：客户端网关 + 路由后端（本地 adb / 客户端中继）
+    local_backend = build_backend(settings.device_backend, settings.adb_path)
+    vault = Vault(settings.data_dir, os.environ.get("PHONEPILOT_MASTER_KEY"))
+    gateway = ClientGateway(sessionmaker, vault, settings.secret_key)
+    backend = RoutingBackend(local_backend, gateway)
     manager = DeviceManager(backend)
     hub = EventHub()
     state = EngineState(
@@ -82,6 +88,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
     app.state.backend = backend
+    app.state.local_backend = local_backend
+    app.state.client_gateway = gateway
+    app.state.vault = vault
     app.state.manager = manager
     app.state.hub = hub
     app.state.env_settings = settings

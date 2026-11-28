@@ -9,6 +9,10 @@
 data
 frontend/node_modules
 frontend/dist
+client
+client/node_modules
+client/dist
+client/release
 docs
 examples
 *.md

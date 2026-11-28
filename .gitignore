@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
-build/
+/build/
 dist/
 .venv/
 .mypy_cache/
@@ -19,6 +19,12 @@ backups/
 # 前端
 frontend/node_modules/
 frontend/dist/
+
+# 桌面客户端（Electron）
+client/node_modules/
+client/dist/
+client/release/
+client/*.tsbuildinfo
 
 # 环境/密钥
 .env

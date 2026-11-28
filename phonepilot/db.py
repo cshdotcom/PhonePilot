@@ -6,7 +6,7 @@ import json
 import os
 from typing import Iterator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from phonepilot.core import utcnow
@@ -116,8 +116,37 @@ def make_sessionmaker(engine) -> sessionmaker:
 
 
 def init_db(engine) -> None:
-    """启动时自动建表（新库）；schema 演进见 docs/architecture.md。"""
+    """启动时自动建表（新库）；对存量库补齐 1.1 新增列（schema 演进见 docs/architecture.md）。"""
     Base.metadata.create_all(engine)
+    upgrade_schema(engine)
+
+
+# 1.1 版本新增列（SQLite / MySQL 通用 ALTER 语句）
+_SCHEMA_UPGRADES: list[tuple[str, str, str]] = [
+    ("devices", "source", "ALTER TABLE devices ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'server'"),
+    ("devices", "client_uid", "ALTER TABLE devices ADD COLUMN client_uid VARCHAR(64) NOT NULL DEFAULT ''"),
+]
+_SCHEMA_INDEXES: list[tuple[str, str, str]] = [
+    ("ix_devices_source", "devices", "CREATE INDEX ix_devices_source ON devices (source)"),
+    ("ix_devices_client_uid", "devices", "CREATE INDEX ix_devices_client_uid ON devices (client_uid)"),
+]
+
+
+def upgrade_schema(engine) -> None:
+    """为 1.0 及更早的存量库补齐新列与索引（幂等；新库 create_all 已包含）。"""
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, column, ddl in _SCHEMA_UPGRADES:
+            if insp.has_table(table) and column not in [c["name"] for c in insp.get_columns(table)]:
+                conn.execute(text(ddl))
+        for index, table, ddl in _SCHEMA_INDEXES:
+            if insp.has_table(table):
+                existing = {ix["name"] for ix in insp.get_indexes(table)}
+                if index not in existing:
+                    try:
+                        conn.execute(text(ddl))
+                    except Exception:  # noqa: BLE001
+                        pass  # 索引已存在（如同名约束）时忽略
 
 
 def seed_defaults(engine, with_examples: bool = True) -> None:
@@ -181,6 +210,7 @@ def iter_model_tables() -> list[str]:
         "run_steps", "artifacts", "approvals", "runs", "idempotency_keys",
         "schedules", "task_versions", "tasks", "audit_logs", "api_keys",
         "webhooks", "app_cards", "prompts", "devices", "device_groups", "plugins", "users", "settings",
+        "client_sync_data", "clients",
     ]
 
 

@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "PhonePilot"
-    version: str = "1.0.0"
+    version: str = "1.1.0"
 
     # 服务器
     host: str = "127.0.0.1"

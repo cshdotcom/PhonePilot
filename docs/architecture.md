@@ -76,3 +76,19 @@ P0 使用 `Base.metadata.create_all()`（新库一键建表）。schema 变更�
 - Agent 的 app_card 通过包名人工关联，尚无自动匹配；
 - SSE 事件仅单进程内广播（standalone 模式）；拆分部署时前端轮询兜底；
 - 录屏、OCR 兜底、MCP Server、可视化编排在 P1/P2 路线图。
+
+## 客户端子系统（v1.1.0 新增）
+
+```text
+[桌面客户端 Electron] ──WS── [ClientGateway] ──┬── [Client 注册表/配置(加密)]
+        │  本地 adb/任务/AI                    ├── [RemoteBackend + RoutingBackend]
+        │                                      │        （设备动作透明转发）
+        └── 脱敏(客户端) ──sync──> 二次脱敏(服务端) ──> AES-256-GCM 加密入库
+```
+
+- **绑定**：客户端「设置 → 服务端」填地址 → 弹登录界面 → 账号登录 → `POST /clients/register` 自动获得客户端 ID；
+  secret 仅返回一次（sha256 入库，admin 可重置）
+- **三模式**：local（不同步）/ sync（本地配置 + 脱敏同步）/ cloud（服务端下发配置，本地数据默认不可显示）
+- **在线控制**：`RoutingBackend` 替换默认后端——设备动作与任务引擎对 source=client 的设备透明转发到在线客户端执行
+- **隐私**：客户端脱敏（与 `phonepilot/privacy.py` 同规则）→ 服务端再脱敏（纵深防御）→ AES-256-GCM 加密存储；
+  本地 secret/AI Key 用系统钥匙串（safeStorage）加密

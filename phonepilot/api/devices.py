@@ -32,6 +32,7 @@ def _device_dict(d: Device) -> dict:
         "id": d.id, "serial": d.serial, "name": d.name, "platform": d.platform,
         "model": d.model, "android_version": d.android_version,
         "connection_type": d.connection_type, "status": d.status,
+        "source": d.source or "server", "client_uid": d.client_uid or "",
         "group_id": d.group_id, "tags": d.tags or [], "screen_size": d.screen_size,
         "notes": d.notes,
         "last_seen_at": d.last_seen_at.isoformat() + "Z" if d.last_seen_at else None,

@@ -1,0 +1,53 @@
+appId: com.phonepilot.client
+productName: PhonePilot Client
+copyright: Copyright © 2026 cshdotcom (MIT)
+directories:
+  output: release
+  buildResources: build
+files:
+  - "dist/**/*"
+  - "package.json"
+asar: true
+compression: normal
+icon: build/icon.png
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: PhonePilot Client
+  artifactName: PhonePilot-Client-Setup-${version}-x64.${ext}
+
+portable:
+  artifactName: PhonePilot-Client-Portable-${version}-x64.${ext}
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+  identity: null
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
+  artifactName: PhonePilot-Client-${version}-mac-${arch}.${ext}
+
+linux:
+  icon: build/icon.png
+  category: Development
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  artifactName: PhonePilot-Client-${version}-linux-${arch}.${ext}

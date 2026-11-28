@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: 构建并测试发布产物
+    name: 构建并测试服务端发布产物
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -50,7 +50,7 @@ jobs:
           PHONEPILOT_START_WORKER=0 PHONEPILOT_START_SCHEDULER=0 \
           pytest -q
 
-      - name: 测试（MySQL 8）
+      - name: 测试（MySQL 8，真实连接）
         run: |
           PHONEPILOT_DATABASE_URL=mysql+pymysql://root:root@127.0.0.1:3306/phonepilot?charset=utf8mb4 \
           PHONEPILOT_DEVICE_BACKEND=mock PHONEPILOT_LLM_PROVIDER=mock \
@@ -79,9 +79,65 @@ jobs:
             phonepilot-web-dist.zip
           retention-days: 14
 
+  client-build:
+    name: 编译客户端 (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows x64
+            targets: "--win nsis portable --x64"
+          - os: macos-latest
+            name: macOS x64+arm64
+            targets: "--mac dmg zip --x64 --arm64"
+          - os: ubuntu-latest
+            name: Linux x64
+            targets: "--linux AppImage deb --x64"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+        working-directory: client
+
+      - name: 补装 Electron 二进制（npm 拦截 install 脚本时兜底）
+        run: node node_modules/electron/install.js
+        working-directory: client
+
+      - name: 类型检查 + 单元测试 + 构建
+        run: npm run build && npm test
+        working-directory: client
+
+      - name: 打包安装程序
+        run: npx electron-builder ${{ matrix.targets }} --publish never
+        working-directory: client
+
+      - name: 整理产物
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          find release -maxdepth 1 -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.AppImage" -o -name "*.deb" \) -exec cp {} artifacts/ \;
+          ls -la artifacts/
+        working-directory: client
+
+      - name: 上传客户端工件
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-${{ matrix.os }}
+          path: client/artifacts/*
+          retention-days: 14
+
   release:
-    name: 创建 GitHub Release
-    needs: build
+    name: 创建 GitHub Release（服务端 + 全平台客户端安装包）
+    needs: [build, client-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,25 +147,23 @@ jobs:
       - name: 下载构建产物
         uses: actions/download-artifact@v4
         with:
-          name: release-files
           path: release
       - name: 整理发布文件（拍平目录）
         run: |
           mkdir -p publish
-          find release -type f \( -name "*.whl" -o -name "*.tar.gz" -o -name "*.zip" \) -exec cp {} publish/ \;
+          find release -type f \( -name "*.whl" -o -name "*.tar.gz" -o -name "*.zip" -o -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" \) -exec cp {} publish/ \;
           ls -la publish/
-      - name: 创建 Release（含源码包 / 安装包 / 前端产物）
+      - name: 创建 Release（含源码包 / 全平台客户端安装包 / 前端产物）
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           # 手动触发（分支）时使用最新 tag
           if [ "$TAG" = "main" ] || [ "$TAG" = "master" ]; then
-            TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.0")
+            TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.1.0")
           fi
           echo "发布 tag: $TAG"
           gh release create "$TAG" \
             --title "PhonePilot $TAG" \
             --notes-file CHANGELOG.md \
             publish/* || gh release upload "$TAG" publish/* --clobber
-

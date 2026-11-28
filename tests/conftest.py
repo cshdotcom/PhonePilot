@@ -17,8 +17,11 @@ from phonepilot.main import create_app
 
 
 def _make_settings(tmpdir: str) -> Settings:
+    # CI 的 MySQL 任务通过 PHONEPILOT_DATABASE_URL 指定真实 MySQL；
+    # 本地开发缺省使用独立临时 SQLite，确保测试隔离。
+    db_url = os.environ.get("PHONEPILOT_DATABASE_URL", f"sqlite:///{tmpdir}/test.db")
     return Settings(
-        database_url=f"sqlite:///{tmpdir}/test.db",
+        database_url=db_url,
         device_backend="mock",
         start_worker=False,
         start_scheduler=False,

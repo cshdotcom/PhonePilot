@@ -46,7 +46,7 @@ jobs:
           pytest -v --tb=short
 
   test-mysql:
-    name: 后端测试 (MySQL 8)
+    name: 后端测试 (MySQL 8, 真实连接)
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -62,6 +62,7 @@ jobs:
           --health-timeout=5s
           --health-retries=20
     env:
+      # conftest 读取该变量：测试直连真实 MySQL 8（SQLite/MySQL 双库完整性验证）
       PHONEPILOT_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/phonepilot?charset=utf8mb4
       PHONEPILOT_DEVICE_BACKEND: mock
       PHONEPILOT_LLM_PROVIDER: mock
@@ -83,8 +84,40 @@ jobs:
         # mysql 客户端不可用时退化为 TCP 探测
       - name: 安装依赖
         run: pip install -e ".[dev]"
-      - name: 运行测试
+      - name: 运行测试（真实 MySQL）
         run: pytest -v --tb=short
+      - name: 验证 MySQL 中的表
+        run: |
+          mysql --host=127.0.0.1 --port=3306 -uroot -proot -e "SHOW TABLES;" phonepilot || true
+
+  client:
+    name: 客户端构建与测试 (Electron + TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+        working-directory: client
+      - name: 补装 Electron 二进制（npm 拦截 install 脚本时兜底）
+        run: node node_modules/electron/install.js
+        working-directory: client
+      - name: 类型检查
+        run: npm run typecheck
+        working-directory: client
+      - name: 单元测试（脱敏规则 / UI 树解析）
+        run: npm test
+        working-directory: client
+      - name: 构建（main + preload + renderer）
+        run: npm run build
+        working-directory: client
+      - name: 打包冒烟（Linux --dir）
+        run: npx electron-builder --linux dir --x64
+        working-directory: client
 
   frontend:
     name: 前端构建 (React + TypeScript)

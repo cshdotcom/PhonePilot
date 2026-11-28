@@ -18,6 +18,7 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from phonepilot.core import utcnow
@@ -81,8 +82,62 @@ class Device(Base, TimestampMixin):
     tags: Mapped[list | None] = mapped_column(JSON(), nullable=True)
     capabilities: Mapped[dict | None] = mapped_column(JSON(), nullable=True)
     screen_size: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    # server | client：客户端中继设备（source=client）经网关转发控制
+    source: Mapped[str] = mapped_column(String(16), default="server", index=True, nullable=False)
+    client_uid: Mapped[str] = mapped_column(String(64), default="", index=True, nullable=False)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(), nullable=True)
     notes: Mapped[str] = mapped_column(String(512), default="", nullable=False)
+
+
+# ---------------- 客户端（桌面端 / 全平台客户端） ----------------
+class Client(Base, TimestampMixin):
+    """已绑定到本服务端的 PhonePilot 客户端（Windows / macOS / Linux）。
+
+    - uid：客户端首次运行时生成的本机唯一 ID；
+    - mode：客户端当前配置模式（cloud 云端托管 / local 本地 / sync 同步）；
+    - config_enc：云端下发的配置（AI + 数据设置），AES-GCM 加密存储。
+    """
+
+    __tablename__ = "clients"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    uid: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # windows | macos | linux
+    platform: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    hostname: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    app_version: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    # cloud | local | sync
+    mode: Mapped[str] = mapped_column(String(16), default="local", nullable=False)
+    # online | offline
+    status: Mapped[str] = mapped_column(String(16), default="offline", index=True, nullable=False)
+    allow_remote_control: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    allow_config_push: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # 客户端绑定密钥哈希（明文 secret 仅注册时返回一次）
+    secret_hash: Mapped[str] = mapped_column(String(128), index=True, nullable=False)
+    # 云端下发的配置（含 AI API Key，AES-GCM 加密存储）
+    config_enc: Mapped[str] = mapped_column(Text(), default="", nullable=False)
+    config_revision: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    config_updated_at: Mapped[datetime | None] = mapped_column(DateTime(), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(), nullable=True)
+    tags: Mapped[list | None] = mapped_column(JSON(), nullable=True)
+
+
+class ClientSyncData(Base, TimestampMixin):
+    """客户端同步上来的数据：入库前已脱敏（纵深防御再脱敏一次），并以 AES-GCM 加密存储。"""
+
+    __tablename__ = "client_sync_data"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id", ondelete="CASCADE"), index=True, nullable=False)
+    # run | task | device | event | config_report
+    kind: Mapped[str] = mapped_column(String(32), default="event", index=True, nullable=False)
+    payload_enc: Mapped[str] = mapped_column(
+        Text().with_variant(MEDIUMTEXT(), "mysql"),
+        default="",
+        nullable=False,
+    )
+    payload_size: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), default="", index=True, nullable=False)
 
 
 # ---------------- 任务 ----------------

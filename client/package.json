@@ -1,0 +1,42 @@
+{
+  "name": "phonepilot-client",
+  "productName": "PhonePilot Client",
+  "private": true,
+  "version": "1.1.0",
+  "description": "PhonePilot 全平台桌面客户端：完整本地自动化 + 可选连接自部署服务端（云端配置下发 / 在线控制 / 脱敏加密同步）",
+  "main": "dist/main/main.js",
+  "author": "cshdotcom",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/desensitize.test.ts",
+    "build:main": "esbuild src/main/main.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --external:bufferutil --external:utf-8-validate --outfile=dist/main/main.js",
+    "build:preload": "esbuild src/preload/index.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --outfile=dist/preload/index.js",
+    "build:renderer": "vite build --config src/renderer/vite.config.ts",
+    "build": "npm run typecheck && npm run build:main && npm run build:preload && npm run build:renderer",
+    "dev:renderer": "vite --config src/renderer/vite.config.ts --port 5180",
+    "dev:main": "cross-env VITE_DEV_SERVER_URL=http://localhost:5180 electron .",
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win nsis portable --x64",
+    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64",
+    "dist:linux": "electron-builder --linux AppImage deb --x64"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.5",
+    "@types/react-dom": "^18.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^4.3.1",
+    "cross-env": "^7.0.3",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2",
+    "ws": "^8.18.0"
+  }
+}

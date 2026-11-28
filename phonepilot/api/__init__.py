@@ -2,12 +2,14 @@
 
 from fastapi import APIRouter
 
-from phonepilot.api import admin, approvals, auth, devices, runs, schedules, settings_api, tasks
+from phonepilot.api import admin, approvals, auth, clients, devices, runs, schedules, settings_api, tasks
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(devices.router)
 api_router.include_router(devices.groups)
+api_router.include_router(clients.router)
+api_router.include_router(clients.ws_router)
 api_router.include_router(tasks.router)
 api_router.include_router(runs.router)
 api_router.include_router(runs.artifacts)
